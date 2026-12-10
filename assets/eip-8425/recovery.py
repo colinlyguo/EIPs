@@ -75,7 +75,7 @@ class Account:
 @dataclass(frozen=True)
 class Context:
     chain_id: int
-    recovery_active: bool  # Both the freeze and the recovery rules are active.
+    recovery_active: bool  # Signature retirement and seed recovery are both active.
     payer: Optional[bytes]  # Set by an earlier successful payment approval.
     reserved_targets: FrozenSet[bytes] = frozenset()  # System contracts called during block processing.
     created_in_transaction: FrozenSet[bytes] = frozenset()  # Contract creations.
