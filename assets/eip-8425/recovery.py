@@ -144,7 +144,7 @@ def recover(
 
     # The source is the proposed delegate. The target was warmed at frame entry.
     source_access = gas.warm_access if source == target else gas.access_cost(source)
-    gas.charge(source_access)
+    gas.charge(source_access + gas.warm_access)
     source_account = accounts.get(source)
     if (
         source == bytes(20)

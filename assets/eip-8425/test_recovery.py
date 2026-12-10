@@ -182,8 +182,10 @@ class EligibilityTests(unittest.TestCase):
         zero = bytes(20)
         data = PREFIX[:8] + zero + UNVERIFIED_FRAME[28:]
         state = {zero: SOURCE_ACCOUNT}
+        gas = frame_gas()
         with self.assertRaises(RecoveryRevert):
-            recover(state, CONTEXT, ACCOUNT, data, frame_gas(), unexpected_verification)
+            recover(state, CONTEXT, ACCOUNT, data, gas, unexpected_verification)
+        self.assertEqual(gas.execution, 3_000_000 - 3_000 - 3_100)
         self.assertNotIn(ACCOUNT, state)
 
     def test_protocol_verifier_target_halts(self):
@@ -254,7 +256,7 @@ class StateTransitionTests(unittest.TestCase):
                 verifier.assert_called_once_with(REQUEST[:52] + data[:len(PREFIX)], bytes(PROOF_BYTES))
                 self.assertEqual(state[ACCOUNT], replace(account, code=RECOVERED_DELEGATION))
                 self.assertEqual(state[SOURCE], SOURCE_ACCOUNT)
-                self.assertEqual(gas.execution, 3_000_000 - 6000 - SEED_PROOF_GAS - 9000)
+                self.assertEqual(gas.execution, 3_000_000 - 3_000 - 3_100 - SEED_PROOF_GAS - 9000)
                 self.assertEqual(gas.warm_addresses, {ACCOUNT, SOURCE})
                 self.assertEqual(gas.state, expected_state_gas_left)
                 before = state.copy()
@@ -269,12 +271,12 @@ class StateTransitionTests(unittest.TestCase):
         with self.assertRaises(RecoveryRevert):
             recover(state, CONTEXT, ACCOUNT, UNVERIFIED_FRAME, gas, Mock(return_value=False))
         self.assertEqual(state, {SOURCE: SOURCE_ACCOUNT})
-        self.assertEqual(gas.execution, 3_000_000 - 6000 - SEED_PROOF_GAS)
+        self.assertEqual(gas.execution, 3_000_000 - 3_000 - 3_100 - SEED_PROOF_GAS)
         self.assertEqual(gas.warm_addresses, {SPONSOR})
 
     def test_switch_existing_delegate_at_exact_warm_cost(self):
         state = {ACCOUNT: Account(code=b"\xef\x01\x00" + SOURCE), SOURCE: SOURCE_ACCOUNT}
-        gas = replace(frame_gas(), execution=SEED_PROOF_GAS + 2 * 100 + 9000,
+        gas = replace(frame_gas(), execution=SEED_PROOF_GAS + 100 + 200 + 9000,
                       state=0, warm_addresses=frozenset((ACCOUNT, SOURCE)))
         recover(state, CONTEXT, ACCOUNT, UNVERIFIED_FRAME, gas, Mock(return_value=True))
         self.assertEqual(state[ACCOUNT], Account(code=RECOVERED_DELEGATION))
@@ -337,7 +339,7 @@ class GeneratedProofTests(unittest.TestCase):
                     recover(state, replace(CONTEXT, chain_id=chain_id),
                             ACCOUNT, data, gas)
                 self.assertNotIn(ACCOUNT, state)
-                self.assertEqual(gas.execution, 3_000_000 - 6000 - SEED_PROOF_GAS)
+                self.assertEqual(gas.execution, 3_000_000 - 3_000 - 3_100 - SEED_PROOF_GAS)
                 self.assertEqual(gas.warm_addresses, {SPONSOR})
 
 
